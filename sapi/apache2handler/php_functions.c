@@ -76,9 +76,15 @@ PHP_FUNCTION(virtual)
 	char *filename;
 	size_t filename_len;
 	request_rec *rr;
+	php_struct *ctx = SG(server_context);
+	int status;
 
 	if (zend_parse_parameters(ZEND_NUM_ARGS(), "p", &filename, &filename_len) == FAILURE) {
 		RETURN_THROWS();
+	}
+	if (ctx->bailout) {
+		php_apache_resume_bailout(ctx);
+		RETURN_FALSE;
 	}
 
 	if (!(rr = php_apache_lookup_uri(filename))) {
@@ -99,13 +105,18 @@ PHP_FUNCTION(virtual)
 	/* Ensure that the ap_r* layer for the main request is flushed, to
 	 * work around http://issues.apache.org/bugzilla/show_bug.cgi?id=17629 */
 	ap_rflush(rr->main);
-
-	if (ap_run_sub_req(rr)) {
-		php_error_docref(NULL, E_WARNING, "Unable to include '%s' - request execution failed", filename);
+	if (ctx->bailout) {
 		ap_destroy_sub_req(rr);
+		php_apache_resume_bailout(ctx);
+	}
+
+	status = ap_run_sub_req(rr);
+	ap_destroy_sub_req(rr);
+	php_apache_resume_bailout(ctx);
+	if (status) {
+		php_error_docref(NULL, E_WARNING, "Unable to include '%s' - request execution failed", filename);
 		RETURN_FALSE;
 	}
-	ap_destroy_sub_req(rr);
 	RETURN_TRUE;
 }
 /* }}} */

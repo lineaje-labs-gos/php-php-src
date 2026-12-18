@@ -72,11 +72,14 @@ php_apache_sapi_ub_write(const char *str, size_t str_length)
 {
 	request_rec *r;
 	php_struct *ctx;
+	int status;
 
 	ctx = SG(server_context);
 	r = ctx->r;
 
-	if (ap_rwrite(str, str_length, r) < 0) {
+	status = ap_rwrite(str, str_length, r);
+	php_apache_resume_bailout(ctx);
+	if (status < 0) {
 		php_handle_aborted_connection();
 	}
 
@@ -203,6 +206,7 @@ php_apache_sapi_read_post(char *buf, size_t count_bytes)
 		buf += len;
 		len = count_bytes - tlen;
 	}
+	php_apache_resume_bailout(ctx);
 
 	return tlen;
 }
@@ -284,6 +288,7 @@ php_apache_sapi_flush(void *server_context)
 {
 	php_struct *ctx;
 	request_rec *r;
+	int status;
 
 	ctx = server_context;
 
@@ -300,7 +305,9 @@ php_apache_sapi_flush(void *server_context)
 	r->status = SG(sapi_headers).http_response_code;
 	SG(headers_sent) = 1;
 
-	if (ap_rflush(r) < 0 || r->connection->aborted) {
+	status = ap_rflush(r);
+	php_apache_resume_bailout(ctx);
+	if (status < 0 || r->connection->aborted) {
 		php_handle_aborted_connection();
 	}
 }
@@ -576,6 +583,8 @@ static int php_handler(request_rec *r)
 	apr_bucket *bucket;
 	apr_status_t rv;
 	request_rec * volatile parent_req = NULL;
+	zval *vm_stack_top;
+	zend_execute_data *current_execute_data;
 #ifdef ZTS
 	/* initial resource fetch */
 	(void)ts_resource(0);
@@ -649,7 +658,12 @@ normal:
 		ap_add_cgi_vars(r);
 	}
 
-zend_first_try {
+if (ctx == NULL) {
+	EG(bailout) = NULL;
+}
+vm_stack_top = EG(vm_stack_top);
+current_execute_data = EG(current_execute_data);
+zend_try {
 
 	if (ctx == NULL) {
 		brigade = apr_brigade_create(r->pool, r->connection->bucket_alloc);
@@ -710,6 +724,14 @@ zend_first_try {
 			apr_psprintf(ctx->r->pool, "%" APR_SIZE_T_FMT, zend_memory_peak_usage(1)));
 	}
 
+} zend_catch {
+	if (parent_req && EG(vm_stack_top) != vm_stack_top) {
+		/* The request cannot continue after a bailout in a running include. */
+		ctx->bailout = true;
+	} else if (parent_req) {
+		/* The including script continues, so restore what the bailout has reset. */
+		EG(current_execute_data) = current_execute_data;
+	}
 } zend_end_try();
 
 	if (!parent_req) {
