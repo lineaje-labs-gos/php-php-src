@@ -47,7 +47,17 @@ typedef struct php_struct {
 	int request_processed;
 	/* final content type */
 	char *content_type;
+	/* Defer the bailout of an include until Apache returns. */
+	bool bailout;
 } php_struct;
+
+static inline void php_apache_resume_bailout(php_struct *ctx)
+{
+	if (ctx->bailout) {
+		ctx->bailout = false;
+		zend_bailout();
+	}
+}
 
 void *merge_php_config(apr_pool_t *p, void *base_conf, void *new_conf);
 void *create_php_config(apr_pool_t *p, char *dummy);
