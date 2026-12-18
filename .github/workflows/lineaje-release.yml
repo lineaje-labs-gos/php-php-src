@@ -74,6 +74,24 @@ jobs:
             exit 1
           fi
 
+      - name: Bundle the PEAR installer
+        run: |
+          # Official tarballs ship pear/install-pear-nozlib.phar, git does not. Without it `make install`
+          # downloads it from pear.php.net, which now returns an empty page and breaks the Docker builds.
+          base=${TAG%%-*}   # 8.0.30 from 8.0.30-lineaje-01
+          expected=$(curl -fsSL "https://www.php.net/releases/index.php?json&version=${base}" \
+            | python3 -I -c "import json,sys; print(next(s['sha256'] for s in json.load(sys.stdin)['source'] if s['filename'] == 'php-${base}.tar.xz'))")
+          if [ -z "$expected" ]; then
+            echo "Could not get the SHA-256 of php-${base}.tar.xz from php.net" >&2
+            exit 1
+          fi
+          curl -fsSL -o "$RUNNER_TEMP/php-${base}.tar.xz" "https://www.php.net/distributions/php-${base}.tar.xz"
+          echo "${expected}  $RUNNER_TEMP/php-${base}.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/php-${base}.tar.xz" -C "$RUNNER_TEMP" "php-${base}/pear/install-pear-nozlib.phar"
+          install -m 0644 "$RUNNER_TEMP/php-${base}/pear/install-pear-nozlib.phar" pear/install-pear-nozlib.phar
+          test -s pear/install-pear-nozlib.phar
+          sha256sum pear/install-pear-nozlib.phar
+
       - name: Package tarball
         run: |
           rm -rf autom4te.cache config.nice
@@ -89,6 +107,8 @@ jobs:
           mkdir "$RUNNER_TEMP/verify"
           tar -xJf "php-$TAG.tar.xz" -C "$RUNNER_TEMP/verify" --strip-components=1
           cd "$RUNNER_TEMP/verify"
+          # make install must not need to download the PEAR installer
+          test -s pear/install-pear-nozlib.phar
           ./configure --disable-all >/dev/null
           make -j"$(nproc)" >/dev/null
           sapi/cli/php -r 'echo PHP_VERSION, "\n";' | grep -Fx "$TAG"
