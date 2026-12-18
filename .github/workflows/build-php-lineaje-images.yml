@@ -58,7 +58,7 @@ jobs:
         shell: bash
     env:
       PHP_VERSION: ${{ inputs.php_version || '8.0.30' }}
-      PHP_VERSION_EXPECTED: ${{ inputs.reported_version || '8.0.30-lineaje-01' }}
+      PHP_VERSION_EXPECTED: ${{ inputs.reported_version || '8.0.30-lineaje-02' }}
       DRY_RUN: ${{ inputs.dry_run || 'false' }}
       VARIANT: ${{ matrix.variant }}
       BASE: ${{ matrix.base }}
