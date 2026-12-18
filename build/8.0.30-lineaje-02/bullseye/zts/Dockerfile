@@ -1,5 +1,5 @@
 #
-# Based on docker-library/php @ df4636cac888 (8.0/buster/zts, last revision before 8.0 was removed).
+# Based on docker-library/php @ df4636cac888 (8.0/bullseye/zts, last revision before 8.0 was removed).
 # PHP source is NOT the php.net 8.0.30 release: it is the lineaje-labs-gos fork
 # https://github.com/lineaje-labs-gos/php-php-src (branch lineaje-PHP-8.0, security fix commit 82f8f31b16a
 # + a version bump), packaged as a release tarball with the generated configure/parser sources included.
@@ -7,9 +7,9 @@
 # (GHSA-w8hw-w9fx-j79w, GHSA-6wmf-4rv5-p3rp). There is no GPG signature, so integrity rests on the pinned SHA256 below.
 #
 
-FROM php:8.0.30-zts-buster
+FROM php:8.0.30-zts-bullseye
 
-# buster is EOL and its packages were removed from deb.debian.org, so apt has to use archive.debian.org.
+# bullseye is EOL and its packages were removed from deb.debian.org, so apt has to use archive.debian.org.
 # It no longer gets updates, so the upgrade below only has an effect for packages that are already in the archive.
 RUN set -eux; \
 	sed -i -e 's|deb.debian.org|archive.debian.org|g' -e 's|security.debian.org|archive.debian.org|g' /etc/apt/sources.list; \
@@ -74,9 +74,9 @@ ENV PHP_CFLAGS="-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_
 ENV PHP_CPPFLAGS="$PHP_CFLAGS"
 ENV PHP_LDFLAGS="-Wl,-O1 -pie"
 
-ENV PHP_VERSION 8.0.30-lineaje-01
-ENV PHP_URL="https://github.com/lineaje-labs-gos/php-php-src/releases/download/8.0.30-lineaje-01/php-8.0.30-lineaje-01.tar.xz"
-ENV PHP_SHA256="dad2b63615c95c67ff7ba7612f423540daf648aa2595b8e5c96ff5865fdbe79c"
+ENV PHP_VERSION 8.0.30-lineaje-02
+ENV PHP_URL="https://github.com/lineaje-labs-gos/php-php-src/releases/download/8.0.30-lineaje-02/php-8.0.30-lineaje-02.tar.xz"
+ENV PHP_SHA256="7c869323a520a13a0a707a3433ef9a9f7d0bee7a0ba099baa868d4003a9b3d9a"
 
 RUN set -eux; \
 	\
