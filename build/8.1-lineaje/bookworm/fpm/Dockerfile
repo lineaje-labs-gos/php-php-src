@@ -68,9 +68,9 @@ ENV PHP_CFLAGS="-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_
 ENV PHP_CPPFLAGS="$PHP_CFLAGS"
 ENV PHP_LDFLAGS="-Wl,-O1 -pie"
 
-ENV PHP_VERSION 8.1.34-lineaje-01
-ENV PHP_URL="https://github.com/lineaje-labs-gos/php-php-src/releases/download/8.1.34-lineaje-01/php-8.1.34-lineaje-01.tar.xz"
-ENV PHP_SHA256="61fb3c2685adab9381244ad87bb9145010509b7f66ab87dd23380b966e77416d"
+ENV PHP_VERSION 8.1.34-lineaje-03
+ENV PHP_URL="https://github.com/lineaje-labs-gos/php-php-src/releases/download/8.1.34-lineaje-03/php-8.1.34-lineaje-03.tar.xz"
+ENV PHP_SHA256="662c55fdfe11058873de4cfec90fbeb06fde18eeb73c23fa634f0d924b7e25fb"
 
 RUN set -eux; \
 	\
