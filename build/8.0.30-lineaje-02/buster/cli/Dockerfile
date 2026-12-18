@@ -76,7 +76,7 @@ ENV PHP_LDFLAGS="-Wl,-O1 -pie"
 
 ENV PHP_VERSION 8.0.30-lineaje-02
 ENV PHP_URL="https://github.com/lineaje-labs-gos/php-php-src/releases/download/8.0.30-lineaje-02/php-8.0.30-lineaje-02.tar.xz"
-ENV PHP_SHA256="7c869323a520a13a0a707a3433ef9a9f7d0bee7a0ba099baa868d4003a9b3d9a"
+ENV PHP_SHA256="9328bf57c9cebe53b95b86a277467f4dae07c87f22f3c7adce9c07ff0749cf98"
 
 RUN set -eux; \
 	\
